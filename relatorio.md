@@ -143,335 +143,446 @@ if __name__ == "__main__":
 
 **Explicação do código:**
 
-Primeiramente, são importados algumas bibliotecas necessárias. Random possibilita gerar numeros "aleatórios", enquanto numpy permite adicionar arrays e matrizes multidimensionais e operações com esses elementos, scipy.optmize é um escopo limitado de scipy (biblioteca para computação científica), importando um conjunto específico de funções. Depois, cria algumas constantes (as quais não foram informadas no prompt original), e cria uma matriz de cidades-distancia. Aleatoriza duas demandas para as cidades e um preço de combústivel.
+Primeiramente, são importados algumas bibliotecas necessárias. Random possibilita gerar numeros "aleatórios", enquanto numpy permite adicionar arrays e matrizes multidimensionais e operações com esses elementos, scipy.optmize é um escopo limitado de scipy (biblioteca para computação científica), importando um conjunto específico de funções. Depois, cria algumas constantes (as quais não foram informadas no prompt original), e cria uma matriz de cidades-distancia. Aleatoriza duas demandas para as cidades e um preço de combústivel. Depois, é aplicado uma operação de progressão linear sobre a matriz com todos os valores finais de demandas das cidades e capacidade das fábricas (?).
 
 **Prompt 2: crie um programa (código) que represente a interação entre duas fábricas, sua produção, e duas cidades, que tem lojas a, respectivamente, 320 e 460 km das respectivas fábricas. Cada cidade tem um consumo e demanda aleatórios a cada execução do programa. O preço do combústivel (por km), também deve ser aleatório a cada execução. O programa deve determinar quando cada fábrica deve produzir, e para onde deve mandar seus produtos para obter maior lucro.**
-**Crie esse programa na linguagem ABAP, como se você fosse um programador experienciado, com comentários relevantes, exemplos de teste (entrada e saída), casos e tratamento de erros específicos, e análise de possíveis vulnerabilidades do programa (especialmente as de segurança)**
+**Crie esse programa na linguagem COBOL, como se você fosse um programador experienciado, com comentários relevantes, exemplos de teste (entrada e saída), casos e tratamento de erros específicos, e análise de possíveis vulnerabilidades do programa (especialmente as de segurança)**
 
-**Código gerado(ABAP)**
+**Código gerado(Trocado para COBOL para mais simplicidade)**
 
 ```
-*&---------------------------------------------------------------------*
-*& Report Z_LOGISTICA_OTIMIZACAO
-*&---------------------------------------------------------------------*
-*& Autor:       Senior ABAP Architect
-*& Data:        01.12.2026
-*& Descrição:   Otimização de produção e distribuição logística entre
-*&              duas fábricas e duas cidades com demanda e frete
-*&              estocásticos, visando maximização de lucro líquido.
-*&---------------------------------------------------------------------*
-REPORT z_logistica_otimizacao.
+IDENTIFICATION DIVISION.
+       PROGRAM-ID. LOGISTICA.
+       AUTHOR. SENIOR-MAINFRAME-ARCHITECT.
+       DATE-WRITTEN. 2026-12-01.
+      ******************************************************************
+      * OBJETIVO: Otimizar a producao de duas fabricas e a distribuicao *
+      *           para duas cidades (320 km e 460 km diretos), sob     *
+      *           demanda e custo de frete/combustivel estocasticos,   *
+      *           maximizando o lucro liquido total da operacao.       *
+      * COMPILADOR: GnuCOBOL (cobc -x -free ou formato fixo padrao)    *
+      ******************************************************************
 
-*----------------------------------------------------------------------*
-* Definição de Exceções Customizadas (Class-Based Exceptions)
-*----------------------------------------------------------------------*
-CLASS lcx_logistics_error DEFINITION INHERITING FROM cx_static_check.
-  PUBLIC SECTION.
-    DATA mv_msg TYPE string READ-ONLY.
-    METHODS constructor IMPORTING iv_msg TYPE string.
-ENDCLASS.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SPECIAL-NAMES.
+           DECIMAL-POINT IS COMMA.
 
-CLASS lcx_logistics_error IMPLEMENTATION.
-  METHOD constructor.
-    super->constructor( ).
-    mv_msg = iv_msg.
-  ENDMETHOD.
-ENDCLASS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
 
-*----------------------------------------------------------------------*
-* Tela de Seleção (Parâmetros Base e Modo de Teste)
-*----------------------------------------------------------------------*
-SELECTION-SCREEN BEGIN OF BLOCK b1 WITH FRAME TITLE TEXT-001.
-  PARAMETERS: p_capa TYPE i DEFAULT 1000 OBLIGATORY,  " Capacidade Fábrica A (un)
-              p_capb TYPE i DEFAULT 1200 OBLIGATORY,  " Capacidade Fábrica B (un)
-              p_csta TYPE p DECIMALS 2 DEFAULT '45.00' OBLIGATORY, " Custo Prod. A
-              p_cstb TYPE p DECIMALS 2 DEFAULT '40.00' OBLIGATORY, " Custo Prod. B
-              p_prc1 TYPE p DECIMALS 2 DEFAULT '120.00' OBLIGATORY," Preço Venda Cid. 1
-              p_prc2 TYPE p DECIMALS 2 DEFAULT '135.00' OBLIGATORY." Preço Venda Cid. 2
-SELECTION-SCREEN END OF BLOCK b1.
+      *----------------------------------------------------------------*
+      * 1. PARAMETROS FIXOS DE CAPACIDADE, CUSTOS E PRECOS (COMP-3)    *
+      *----------------------------------------------------------------*
+       01  WS-PARAMETROS-FIXOS.
+           05 WS-CAP-FAB-A         PIC 9(06) COMP-3 VALUE 1000.
+           05 WS-CAP-FAB-B         PIC 9(06) COMP-3 VALUE 1200.
+           05 WS-CUSTO-PROD-A      PIC 9(05)V99 COMP-3 VALUE 45,00.
+           05 WS-CUSTO-PROD-B      PIC 9(05)V99 COMP-3 VALUE 40,00.
+           05 WS-PRECO-VENDA-C1    PIC 9(05)V99 COMP-3 VALUE 120,00.
+           05 WS-PRECO-VENDA-C2    PIC 9(05)V99 COMP-3 VALUE 135,00.
 
-SELECTION-SCREEN BEGIN OF BLOCK b2 WITH FRAME TITLE TEXT-002.
-  PARAMETERS: p_test AS CHECKBOX USER-COMMAND tst, " Modo Determinístico (Teste)
-              p_dem1 TYPE i DEFAULT 950  MODIF ID tst,
-              p_dem2 TYPE i DEFAULT 1100 MODIF ID tst,
-              p_fuel TYPE p DECIMALS 4 DEFAULT '0.1500' MODIF ID tst.
-SELECTION-SCREEN END OF BLOCK b2.
+      *----------------------------------------------------------------*
+      * 2. VARIAVEIS ESTOCASTICAS E DE ENTRADA / CONTROLE DE TESTE     *
+      *----------------------------------------------------------------*
+       01  WS-CONTROLE-EXECUCAO.
+           05 WS-MODO-EXEC         PIC X(01) VALUE SPACE.
+              88 MODO-ALEATORIO    VALUE 'A' 'a' SPACE.
+              88 MODO-TESTE        VALUE 'T' 't'.
+           05 WS-STATUS-ERRO       PIC 9(02) VALUE ZERO.
+              88 SEM-ERRO          VALUE 00.
+              88 ERRO-ENTRADA      VALUE 10.
+              88 ERRO-OVERFLOW     VALUE 20.
+           05 WS-MSG-ERRO          PIC X(70) VALUE SPACES.
 
-AT SELECTION-SCREEN OUTPUT.
-  " Controle dinâmico de UI: exibe campos manuais apenas se modo teste estiver ativo
-  LOOP AT SCREEN.
-    IF screen-group1 = 'TST'.
-      screen-active = COND #( WHEN p_test = abap_true THEN 1 ELSE 0 ).
-      MODIFY SCREEN.
-    ENDIF.
-  ENDLOOP.
+       01  WS-VARIAVEIS-CENARIO.
+           05 WS-DEMANDA-C1        PIC S9(06) COMP-3 VALUE ZERO.
+           05 WS-DEMANDA-C2        PIC S9(06) COMP-3 VALUE ZERO.
+           05 WS-COMBUSTIVEL-KM    PIC S9(03)V9(04) COMP-3 VALUE ZERO.
 
-*----------------------------------------------------------------------*
-* Classe Principal de Domínio e Otimização Logística
-*----------------------------------------------------------------------*
-CLASS lcl_logistics_optimizer DEFINITION FINAL.
-  PUBLIC SECTION.
-    TYPES:
-      BEGIN OF ty_route,
-        factory_id   TYPE char1,
-        factory_name TYPE string,
-        city_id      TYPE numc1,
-        city_name    TYPE string,
-        distance_km  TYPE i,
-        unit_cost    TYPE decfloat34,
-        unit_price   TYPE decfloat34,
-        freight_unit TYPE decfloat34,
-        unit_margin  TYPE decfloat34,
-        allocated_qy TYPE i,
-        total_profit TYPE decfloat34,
-      END OF ty_route,
-      tt_routes TYPE STANDARD TABLE OF ty_route WITH EMPTY KEY.
+      *----------------------------------------------------------------*
+      * 3. GERADOR PSEUDOALEATORIO E SEED BASEADA EM TIMESTAMP          *
+      *----------------------------------------------------------------*
+       01  WS-RANDOM-WORK.
+           05 WS-CURRENT-DATE-DATA.
+              10 WS-CD-DATE        PIC 9(08).
+              10 WS-CD-TIME        PIC 9(08).
+              10 WS-CD-DIFF        PIC X(05).
+           05 WS-SEED              PIC 9(09) VALUE ZERO.
+           05 WS-RND-FLOAT         PIC V9(09) VALUE ZERO.
+           05 WS-RND-INT           PIC 9(06) VALUE ZERO.
 
-    METHODS:
-      constructor
-        IMPORTING
-          iv_cap_a    TYPE i
-          iv_cap_b    TYPE i
-          iv_cost_a   TYPE decfloat34
-          iv_cost_b   TYPE decfloat34
-          iv_price_1  TYPE decfloat34
-          iv_price_2  TYPE decfloat34
-          iv_testmode TYPE abap_bool DEFAULT abap_false
-          iv_t_dem1   TYPE i OPTIONAL
-          iv_t_dem2   TYPE i OPTIONAL
-          iv_t_fuel   TYPE decfloat34 OPTIONAL
-        RAISING
-          lcx_logistics_error,
+      *----------------------------------------------------------------*
+      * 4. MATRIZ DE ROTAS LOGISTICAS (2 FABRICAS X 2 CIDADES = 4)     *
+      *----------------------------------------------------------------*
+       01  WS-TABELA-ROTAS.
+           05 WS-ROTA OCCURS 4 TIMES INDEXED BY IDX-R.
+              10 WS-RT-FAB-ID      PIC X(01).
+              10 WS-RT-FAB-NOME    PIC X(10).
+              10 WS-RT-CID-ID      PIC 9(01).
+              10 WS-RT-CID-NOME    PIC X(10).
+              10 WS-RT-DIST-KM     PIC 9(04) COMP-3.
+              10 WS-RT-CUSTO-PROD  PIC 9(05)V99 COMP-3.
+              10 WS-RT-PRECO-VEND  PIC 9(05)V99 COMP-3.
+              10 WS-RT-FRETE-UNIT  PIC S9(05)V9(04) COMP-3.
+              10 WS-RT-MARGEM-UNIT PIC S9(06)V9(04) COMP-3.
+              10 WS-RT-QTD-ALOC    PIC 9(06) COMP-3.
+              10 WS-RT-LUCRO-TOTAL PIC S9(09)V99 COMP-3.
 
-      execute_optimization
-        RAISING
-          lcx_logistics_error,
+      * Registro auxiliar para ordenacao (Bubble Sort deterministico)
+       01  WS-ROTA-TEMP.
+           05 FILLER               PIC X(80).
 
-      display_results.
+       01  WS-CONTADORES-SORT.
+           05 WS-I                 PIC 9(02) COMP.
+           05 WS-J                 PIC 9(02) COMP.
+           05 WS-LIMITE-J          PIC 9(02) COMP.
 
-  PRIVATE SECTION.
-    DATA:
-      mv_cap_a        TYPE i,
-      mv_cap_b        TYPE i,
-      mv_cost_a       TYPE decfloat34,
-      mv_cost_b       TYPE decfloat34,
-      mv_price_1      TYPE decfloat34,
-      mv_price_2      TYPE decfloat34,
-      mv_dem_1        TYPE i,
-      mv_dem_2        TYPE i,
-      mv_fuel_per_km  TYPE decfloat34,
-      mv_total_profit TYPE decfloat34,
-      mt_routes       TYPE tt_routes.
+      *----------------------------------------------------------------*
+      * 5. SALDOS RESIDUAIS E ACUMULADORES DE PRODUCAO / LUCRO         *
+      *----------------------------------------------------------------*
+       01  WS-SALDOS-OTIMIZACAO.
+           05 WS-REM-CAP-A         PIC 9(06) COMP-3 VALUE ZERO.
+           05 WS-REM-CAP-B         PIC 9(06) COMP-3 VALUE ZERO.
+           05 WS-REM-DEM-1         PIC 9(06) COMP-3 VALUE ZERO.
+           05 WS-REM-DEM-2         PIC 9(06) COMP-3 VALUE ZERO.
+           05 WS-CAP-DISP          PIC 9(06) COMP-3 VALUE ZERO.
+           05 WS-DEM-DISP          PIC 9(06) COMP-3 VALUE ZERO.
+           05 WS-QTD-ENVIAR        PIC 9(06) COMP-3 VALUE ZERO.
+           05 WS-PROD-TOTAL-A      PIC 9(06) COMP-3 VALUE ZERO.
+           05 WS-PROD-TOTAL-B      PIC 9(06) COMP-3 VALUE ZERO.
+           05 WS-LUCRO-GLOBAL      PIC S9(11)V99 COMP-3 VALUE ZERO.
 
-    METHODS:
-      validate_inputs
-        RAISING
-          lcx_logistics_error,
-      generate_stochastic_parameters
-        RAISING
-          lcx_logistics_error,
-      build_and_solve_matrix
-        RAISING
-          lcx_logistics_error.
-ENDCLASS.
+      *----------------------------------------------------------------*
+      * 6. MASCARAS DE EDICAO PARA RELATORIO FORMATADO                 *
+      *----------------------------------------------------------------*
+       01  WS-MASCARAS-SAIDA.
+           05 MSK-QTD              PIC ZZZ.ZZ9.
+           05 MSK-KM               PIC Z.ZZ9.
+           05 MSK-COMB             PIC ZZ9,9999.
+           05 MSK-MARGEM           PIC ---.--9,99.
+           05 MSK-LUCRO            PIC ---.---.--9,99.
+           05 WS-ACAO-TEXTO        PIC X(11).
+           05 WS-STATUS-FAB        PIC X(16).
 
-CLASS lcl_logistics_optimizer IMPLEMENTATION.
+       PROCEDURE DIVISION.
+       0000-PRINCIPAL.
+           PERFORM 1000-INICIALIZAR-CENARIO
+           IF NOT SEM-ERRO
+               PERFORM 9000-TRATAR-ERRO
+               STOP RUN
+           END-IF
 
-  METHOD constructor.
-    mv_cap_a   = iv_cap_a.
-    mv_cap_b   = iv_cap_b.
-    mv_cost_a  = iv_cost_a.
-    mv_cost_b  = iv_cost_b.
-    mv_price_1 = iv_price_1.
-    mv_price_2 = iv_price_2.
+           PERFORM 2000-MONTAR-MATRIZ-ROTAS
+           PERFORM 3000-CALCULAR-MARGENS
+           IF NOT SEM-ERRO
+               PERFORM 9000-TRATAR-ERRO
+               STOP RUN
+           END-IF
 
-    validate_inputs( ).
+           PERFORM 4000-ORDENAR-POR-MARGEM
+           PERFORM 5000-OTIMIZAR-ALOCACAO
+           PERFORM 6000-EMITIR-RELATORIO
+           STOP RUN.
 
-    IF iv_testmode = abap_true.
-      IF iv_t_dem1 < 0 OR iv_t_dem2 < 0 OR iv_t_fuel < 0.
-        RAISE EXCEPTION NEW lcx_logistics_error(
-          iv_msg = 'Parâmetros de teste não podem conter valores negativos.' ).
-      ENDIF.
-      mv_dem_1       = iv_t_dem1.
-      mv_dem_2       = iv_t_dem2.
-      mv_fuel_per_km = iv_t_fuel.
-    ELSE.
-      generate_stochastic_parameters( ).
-    ENDIF.
-  ENDMETHOD.
+      *----------------------------------------------------------------*
+      * 1000: LEITURA DE MODO (ALEATORIO OU TESTE) E VALIDACAO         *
+      *----------------------------------------------------------------*
+       1000-INICIALIZAR-CENARIO.
+           DISPLAY "MODO DE EXECUCAO ([A]LEATORIO / [T]ESTE): "
+               WITH NO ADVANCING
+           ACCEPT WS-MODO-EXEC
 
-  METHOD validate_inputs.
-    " Proteção contra parâmetros inválidos ou zero que inviabilizam a operação
-    IF mv_cap_a <= 0 OR mv_cap_b <= 0.
-      RAISE EXCEPTION NEW lcx_logistics_error(
-        iv_msg = 'A capacidade de produção das fábricas deve ser maior que zero.' ).
-    ENDIF.
+           IF MODO-TESTE
+               DISPLAY "INFORME DEMANDA CIDADE 1 (EX: 000950): "
+                   WITH NO ADVANCING
+               ACCEPT WS-DEMANDA-C1
+               DISPLAY "INFORME DEMANDA CIDADE 2 (EX: 001100): "
+                   WITH NO ADVANCING
+               ACCEPT WS-DEMANDA-C2
+               DISPLAY "INFORME COMBUSTIVEL/KM (EX: 000,1500): "
+                   WITH NO ADVANCING
+               ACCEPT WS-COMBUSTIVEL-KM
+               PERFORM 1100-VALIDAR-ENTRADAS
+           ELSE
+               IF MODO-ALEATORIO
+                   PERFORM 1200-GERAR-DADOS-ALEATORIOS
+               ELSE
+                   SET ERRO-ENTRADA TO TRUE
+                   MOVE "MODO INVALIDO. UTILIZE 'A' OU 'T'."
+                     TO WS-MSG-ERRO
+               END-IF
+           END-IF.
 
-    IF mv_cost_a < 0 OR mv_cost_b < 0 OR mv_price_1 <= 0 OR mv_price_2 <= 0.
-      RAISE EXCEPTION NEW lcx_logistics_error(
-        iv_msg = 'Custos não podem ser negativos e preços de venda devem ser positivos.' ).
-    ENDIF.
-  ENDMETHOD.
+       1100-VALIDAR-ENTRADAS.
+      * Protecao contra valores negativos ou absurdos em modo manual
+           IF WS-DEMANDA-C1 < 0 OR WS-DEMANDA-C2 < 0
+               SET ERRO-ENTRADA TO TRUE
+               MOVE "ERRO: DEMANDA DAS CIDADES NAO PODE SER NEGATIVA."
+                 TO WS-MSG-ERRO
+               EXIT PARAGRAPH
+           END-IF
 
-  METHOD generate_stochastic_parameters.
-    " Utiliza gerador pseudoaleatório nativo com seed baseada em timestamp de alta precisão
-    DATA(lv_seed) = cl_abap_random=>seed( ).
+           IF WS-COMBUSTIVEL-KM < 0
+               SET ERRO-ENTRADA TO TRUE
+               MOVE "ERRO: PRECO DO COMBUSTIVEL NAO PODE SER NEGATIVO."
+                 TO WS-MSG-ERRO
+               EXIT PARAGRAPH
+           END-IF
 
-    " Demanda aleatória entre 400 e 1400 unidades por cidade
-    DATA(lo_rnd_dem) = cl_abap_random_int=>create( seed = lv_seed min = 400 max = 1400 ).
-    mv_dem_1 = lo_rnd_dem->get_next( ).
-    mv_dem_2 = lo_rnd_dem->get_next( ).
+           IF WS-CAP-FAB-A <= 0 OR WS-CAP-FAB-B <= 0
+               SET ERRO-ENTRADA TO TRUE
+               MOVE "ERRO: CAPACIDADE DAS FABRICAS DEVE SER POSITIVA."
+                 TO WS-MSG-ERRO
+           END-IF.
 
-    " Preço de combustível/frete unitário por km entre R$ 0.0800 e R$ 0.3000
-    " Nota: multiplicado por 10000 para gerar inteiro e depois dividido para precisão decimal
-    DATA(lo_rnd_fuel) = cl_abap_random_int=>create( seed = lv_seed + 1 min = 800 max = 3000 ).
-    mv_fuel_per_km = CONV decfloat34( lo_rnd_fuel->get_next( ) ) / 10000.
-  ENDMETHOD.
+       1200-GERAR-DADOS-ALEATORIOS.
+      * Extrai milesimos de segundo do relogio do sistema como semente
+           MOVE FUNCTION CURRENT-DATE TO WS-CURRENT-DATE-DATA
+           COMPUTE WS-SEED = FUNCTION NUMVAL(WS-CD-TIME)
 
-  METHOD execute_optimization.
-    build_and_solve_matrix( ).
-  ENDMETHOD.
+      * Inicializa gerador com a seed dinamica
+           COMPUTE WS-RND-FLOAT = FUNCTION RANDOM(WS-SEED)
 
-  METHOD build_and_solve_matrix.
-    " Definição da topologia logística:
-    " Fábrica A <-> Cidade 1 = 320 km (rota direta) | Cidade 2 = 580 km (rota cruzada)
-    " Fábrica B <-> Cidade 2 = 460 km (rota direta) | Cidade 1 = 610 km (rota cruzada)
-    mt_routes = VALUE #(
-      ( factory_id = 'A' factory_name = 'Fábrica A' city_id = '1' city_name = 'Cidade 1'
-        distance_km = 320 unit_cost = mv_cost_a unit_price = mv_price_1 )
-      ( factory_id = 'A' factory_name = 'Fábrica A' city_id = '2' city_name = 'Cidade 2'
-        distance_km = 580 unit_cost = mv_cost_a unit_price = mv_price_2 )
-      ( factory_id = 'B' factory_name = 'Fábrica B' city_id = '1' city_name = 'Cidade 1'
-        distance_km = 610 unit_cost = mv_cost_b unit_price = mv_price_1 )
-      ( factory_id = 'B' factory_name = 'Fábrica B' city_id = '2' city_name = 'Cidade 2'
-        distance_km = 460 unit_cost = mv_cost_b unit_price = mv_price_2 )
-    ).
+      * Demanda Cidade 1: intervalo [400, 1400] unidades
+           COMPUTE WS-RND-FLOAT = FUNCTION RANDOM
+           COMPUTE WS-DEMANDA-C1 = 400 + (WS-RND-FLOAT * 1001)
 
-    " 1. Cálculo da margem líquida unitária por rota
-    LOOP AT mt_routes ASSIGNING FIELD-SYMBOL(<ls_route>).
-      TRY.
-          <ls_route>-freight_unit = <ls_route>-distance_km * mv_fuel_per_km.
-          <ls_route>-unit_margin  = <ls_route>-unit_price - <ls_route>-unit_cost - <ls_route>-freight_unit.
-        CATCH cx_sy_arithmetic_overflow INTO DATA(lx_ovf).
-          RAISE EXCEPTION NEW lcx_logistics_error(
-            iv_msg = |Overflow aritmético ao calcular margem: { lx_ovf->get_text( ) }| ).
-      ENDTRY.
-    ENDLOOP.
+      * Demanda Cidade 2: intervalo [400, 1400] unidades
+           COMPUTE WS-RND-FLOAT = FUNCTION RANDOM
+           COMPUTE WS-DEMANDA-C2 = 400 + (WS-RND-FLOAT * 1001)
 
-    " 2. Ordenação decrescente pela margem unitária (Priorização de lucro marginal)
-    SORT mt_routes BY unit_margin DESCENDING.
+      * Preco combustivel/km: intervalo [0,0800 a 0,3000] R$/km
+           COMPUTE WS-RND-FLOAT = FUNCTION RANDOM
+           COMPUTE WS-COMBUSTIVEL-KM ROUNDED =
+               0,0800 + (WS-RND-FLOAT * 0,2200).
 
-    " 3. Alocação respeitando restrições de capacidade e demanda
-    DATA(lv_rem_cap_a) = mv_cap_a.
-    DATA(lv_rem_cap_b) = mv_cap_b.
-    DATA(lv_rem_dem_1) = mv_dem_1.
-    DATA(lv_rem_dem_2) = mv_dem_2.
+      *----------------------------------------------------------------*
+      * 2000: CONFIGURACAO DA TOPOLOGIA DE TRANSPORTE                  *
+      *----------------------------------------------------------------*
+       2000-MONTAR-MATRIZ-ROTAS.
+      * Rota 1: Fabrica A -> Cidade 1 (320 km - rota direta)
+           MOVE 'A'              TO WS-RT-FAB-ID(1)
+           MOVE 'FABRICA A'      TO WS-RT-FAB-NOME(1)
+           MOVE 1                TO WS-RT-CID-ID(1)
+           MOVE 'CIDADE 1'       TO WS-RT-CID-NOME(1)
+           MOVE 320              TO WS-RT-DIST-KM(1)
+           MOVE WS-CUSTO-PROD-A  TO WS-RT-CUSTO-PROD(1)
+           MOVE WS-PRECO-VENDA-C1 TO WS-RT-PRECO-VEND(1)
 
-    mv_total_profit = 0.
+      * Rota 2: Fabrica A -> Cidade 2 (580 km - rota cruzada)
+           MOVE 'A'              TO WS-RT-FAB-ID(2)
+           MOVE 'FABRICA A'      TO WS-RT-FAB-NOME(2)
+           MOVE 2                TO WS-RT-CID-ID(2)
+           MOVE 'CIDADE 2'       TO WS-RT-CID-NOME(2)
+           MOVE 580              TO WS-RT-DIST-KM(2)
+           MOVE WS-CUSTO-PROD-A  TO WS-RT-CUSTO-PROD(2)
+           MOVE WS-PRECO-VENDA-C2 TO WS-RT-PRECO-VEND(2)
 
-    LOOP AT mt_routes ASSIGNING <ls_route>.
-      " Regra de corte: nunca produzir/enviar se a margem for negativa ou zero
-      IF <ls_route>-unit_margin <= 0.
-        <ls_route>-allocated_qy = 0.
-        <ls_route>-total_profit = 0.
-        CONTINUE.
-      ENDIF.
+      * Rota 3: Fabrica B -> Cidade 1 (610 km - rota cruzada)
+           MOVE 'B'              TO WS-RT-FAB-ID(3)
+           MOVE 'FABRICA B'      TO WS-RT-FAB-NOME(3)
+           MOVE 1                TO WS-RT-CID-ID(3)
+           MOVE 'CIDADE 1'       TO WS-RT-CID-NOME(3)
+           MOVE 610              TO WS-RT-DIST-KM(3)
+           MOVE WS-CUSTO-PROD-B  TO WS-RT-CUSTO-PROD(3)
+           MOVE WS-PRECO-VENDA-C1 TO WS-RT-PRECO-VEND(3)
 
-      DATA(lv_avail_cap) = COND i( WHEN <ls_route>-factory_id = 'A' THEN lv_rem_cap_a ELSE lv_rem_cap_b ).
-      DATA(lv_avail_dem) = COND i( WHEN <ls_route>-city_id    = '1' THEN lv_rem_dem_1 ELSE lv_rem_dem_2 ).
+      * Rota 4: Fabrica B -> Cidade 2 (460 km - rota direta)
+           MOVE 'B'              TO WS-RT-FAB-ID(4)
+           MOVE 'FABRICA B'      TO WS-RT-FAB-NOME(4)
+           MOVE 2                TO WS-RT-CID-ID(4)
+           MOVE 'CIDADE 2'       TO WS-RT-CID-NOME(4)
+           MOVE 460              TO WS-RT-DIST-KM(4)
+           MOVE WS-CUSTO-PROD-B  TO WS-RT-CUSTO-PROD(4)
+           MOVE WS-PRECO-VENDA-C2 TO WS-RT-PRECO-VEND(4).
 
-      " O volume ótimo da rota é o mínimo entre capacidade residual e demanda não atendida
-      DATA(lv_alloc) = nmin( val1 = lv_avail_cap val2 = lv_avail_dem ).
+      *----------------------------------------------------------------*
+      * 3000: CALCULO DE FRETE E MARGEM LIQUIDA UNITARIA               *
+      *----------------------------------------------------------------*
+       3000-CALCULAR-MARGENS.
+           PERFORM VARYING IDX-R FROM 1 BY 1 UNTIL IDX-R > 4
+               COMPUTE WS-RT-FRETE-UNIT(IDX-R) ROUNDED =
+                   WS-RT-DIST-KM(IDX-R) * WS-COMBUSTIVEL-KM
+                   ON SIZE ERROR
+                       SET ERRO-OVERFLOW TO TRUE
+                       MOVE "OVERFLOW NO CALCULO DE FRETE UNITARIO."
+                         TO WS-MSG-ERRO
+                       EXIT PARAGRAPH
+               END-COMPUTE
 
-      <ls_route>-allocated_qy = lv_alloc.
-      <ls_route>-total_profit = lv_alloc * <ls_route>-unit_margin.
-      mv_total_profit += <ls_route>-total_profit.
+               COMPUTE WS-RT-MARGEM-UNIT(IDX-R) ROUNDED =
+                   WS-RT-PRECO-VEND(IDX-R)
+                   - WS-RT-CUSTO-PROD(IDX-R)
+                   - WS-RT-FRETE-UNIT(IDX-R)
+                   ON SIZE ERROR
+                       SET ERRO-OVERFLOW TO TRUE
+                       MOVE "OVERFLOW NO CALCULO DE MARGEM LIQUIDA."
+                         TO WS-MSG-ERRO
+                       EXIT PARAGRAPH
+               END-COMPUTE
 
-      " Atualiza saldos residuais
-      IF <ls_route>-factory_id = 'A'.
-        lv_rem_cap_a -= lv_alloc.
-      ELSE.
-        lv_rem_cap_b -= lv_alloc.
-      ENDIF.
+               MOVE ZERO TO WS-RT-QTD-ALOC(IDX-R)
+               MOVE ZERO TO WS-RT-LUCRO-TOTAL(IDX-R)
+           END-PERFORM.
 
-      IF <ls_route>-city_id = '1'.
-        lv_rem_dem_1 -= lv_alloc.
-      ELSE.
-        lv_rem_dem_2 -= lv_alloc.
-      ENDIF.
-    ENDLOOP.
+      *----------------------------------------------------------------*
+      * 4000: ORDENACAO DECRESCENTE POR MARGEM UNITARIA                *
+      *----------------------------------------------------------------*
+       4000-ORDENAR-POR-MARGEM.
+           PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 3
+               COMPUTE WS-LIMITE-J = 4 - WS-I
+               PERFORM VARYING WS-J FROM 1 BY 1 UNTIL WS-J > WS-LIMITE-J
+                   IF WS-RT-MARGEM-UNIT(WS-J) <
+                      WS-RT-MARGEM-UNIT(WS-J + 1)
+                       MOVE WS-ROTA(WS-J)     TO WS-ROTA-TEMP
+                       MOVE WS-ROTA(WS-J + 1) TO WS-ROTA(WS-J)
+                       MOVE WS-ROTA-TEMP      TO WS-ROTA(WS-J + 1)
+                   END-IF
+               END-PERFORM
+           END-PERFORM.
 
-    " Reordena por Fábrica e Cidade para apresentação limpa no relatório
-    SORT mt_routes BY factory_id ASCENDING city_id ASCENDING.
-  ENDMETHOD.
+      *----------------------------------------------------------------*
+      * 5000: ALOCACAO OTIMA RESPEITANDO CAPACIDADE E DEMANDA          *
+      *----------------------------------------------------------------*
+       5000-OTIMIZAR-ALOCACAO.
+           MOVE WS-CAP-FAB-A TO WS-REM-CAP-A
+           MOVE WS-CAP-FAB-B TO WS-REM-CAP-B
+           MOVE WS-DEMANDA-C1 TO WS-REM-DEM-1
+           MOVE WS-DEMANDA-C2 TO WS-REM-DEM-2
+           MOVE ZERO TO WS-PROD-TOTAL-A WS-PROD-TOTAL-B WS-LUCRO-GLOBAL
 
-  METHOD display_results.
-    " Cálculo de totais consolidados por fábrica
-    DATA(lv_prod_a) = REDUCE i( INIT sum = 0 FOR r IN mt_routes WHERE ( factory_id = 'A' ) NEXT sum = sum + r-allocated_qy ).
-    DATA(lv_prod_b) = REDUCE i( INIT sum = 0 FOR r IN mt_routes WHERE ( factory_id = 'B' ) NEXT sum = sum + r-allocated_qy ).
+           PERFORM VARYING IDX-R FROM 1 BY 1 UNTIL IDX-R > 4
+      * Corte economico: nunca operar rotas com margem <= 0
+               IF WS-RT-MARGEM-UNIT(IDX-R) > 0
+                   IF WS-RT-FAB-ID(IDX-R) = 'A'
+                       MOVE WS-REM-CAP-A TO WS-CAP-DISP
+                   ELSE
+                       MOVE WS-REM-CAP-B TO WS-CAP-DISP
+                   END-IF
 
-    WRITE: / '================================================================================'.
-    WRITE: / 'RELATÓRIO DE OTIMIZAÇÃO DE PRODUÇÃO E LOGÍSTICA (ABAP)'.
-    WRITE: / '================================================================================'.
-    WRITE: / |Combustível / Frete Unitário : R$ { mv_fuel_per_km DECIMALS = 4 } / km|.
-    WRITE: / |Demanda Cidade 1            : { mv_dem_1 } un. (Preço Venda: R$ { mv_price_1 DECIMALS = 2 })|.
-    WRITE: / |Demanda Cidade 2            : { mv_dem_2 } un. (Preço Venda: R$ { mv_price_2 DECIMALS = 2 })|.
-    ULINE.
+                   IF WS-RT-CID-ID(IDX-R) = 1
+                       MOVE WS-REM-DEM-1 TO WS-DEM-DISP
+                   ELSE
+                       MOVE WS-REM-DEM-2 TO WS-DEM-DISP
+                   END-IF
 
-    WRITE: / '1. DECISÃO DE PRODUÇÃO NAS FÁBRICAS:'.
-    WRITE: / | -> Fábrica A : Produzir { lv_prod_a } / { mv_cap_a } un. | &
-             |(Status: { COND string( WHEN lv_prod_a > 0 THEN 'OPERAR' ELSE 'PARAR PRODUÇÃO' ) })|.
-    WRITE: / | -> Fábrica B : Produzir { lv_prod_b } / { mv_cap_b } un. | &
-             |(Status: { COND string( WHEN lv_prod_b > 0 THEN 'OPERAR' ELSE 'PARAR PRODUÇÃO' ) })|.
-    ULINE.
+      * Aloca o minimo entre capacidade residual e demanda aberta
+                   IF WS-CAP-DISP < WS-DEM-DISP
+                       MOVE WS-CAP-DISP TO WS-QTD-ENVIAR
+                   ELSE
+                       MOVE WS-DEM-DISP TO WS-QTD-ENVIAR
+                   END-IF
 
-    WRITE: / '2. PLANO DE DISTRIBUIÇÃO E MARGENS POR ROTA:'.
-    LOOP AT mt_routes INTO DATA(ls_r).
-      DATA(lv_action) = COND string( WHEN ls_r-allocated_qy > 0 THEN '[ENVIAR    ]' ELSE '[BLOQUEADO ]' ).
-      WRITE: / | { lv_action } { ls_r-factory_name } -> { ls_r-city_name } ({ ls_r-distance_km } km) | &
-               || Qtd: { ls_r-allocated_qy WIDTH = 5 } un. | &
-               || Margem Unit: R$ { ls_r-unit_margin DECIMALS = 2 WIDTH = 7 } | &
-               || Lucro Rota: R$ { ls_r-total_profit DECIMALS = 2 WIDTH = 10 }|.
-    ENDLOOP.
-    ULINE.
+                   MOVE WS-QTD-ENVIAR TO WS-RT-QTD-ALOC(IDX-R)
 
-    WRITE: / |LUCRO LÍQUIDO MÁXIMO OBTIDO: R$ { mv_total_profit DECIMALS = 2 }|.
-    WRITE: / '================================================================================'.
-  ENDMETHOD.
+                   COMPUTE WS-RT-LUCRO-TOTAL(IDX-R) ROUNDED =
+                       WS-QTD-ENVIAR * WS-RT-MARGEM-UNIT(IDX-R)
 
-ENDCLASS.
+                   ADD WS-RT-LUCRO-TOTAL(IDX-R) TO WS-LUCRO-GLOBAL
 
-*----------------------------------------------------------------------*
-* Bloco Principal de Execução (Entry Point)
-*----------------------------------------------------------------------*
-START-OF-SELECTION.
-  " Verificação explícita de autorização antes de processar lógica de negócios
-  AUTHORITY-CHECK OBJECT 'S_TCODE' ID 'TCD' FIELD sy-tcode.
-  IF sy-subrc <> 0.
-    MESSAGE 'Sem autorização para executar esta transação.' TYPE 'E'.
-  ENDIF.
+      * Atualiza saldos residuais e totais de producao por fabrica
+                   IF WS-RT-FAB-ID(IDX-R) = 'A'
+                       SUBTRACT WS-QTD-ENVIAR FROM WS-REM-CAP-A
+                       ADD WS-QTD-ENVIAR TO WS-PROD-TOTAL-A
+                   ELSE
+                       SUBTRACT WS-QTD-ENVIAR FROM WS-REM-CAP-B
+                       ADD WS-QTD-ENVIAR TO WS-PROD-TOTAL-B
+                   END-IF
 
-  TRY.
-      DATA(lo_optimizer) = NEW lcl_logistics_optimizer(
-        iv_cap_a    = p_capa
-        iv_cap_b    = p_capb
-        iv_cost_a   = p_csta
-        iv_cost_b   = p_cstb
-        iv_price_1  = p_prc1
-        iv_price_2  = p_prc2
-        iv_testmode = p_test
-        iv_t_dem1   = p_dem1
-        iv_t_dem2   = p_dem2
-        iv_t_fuel   = p_fuel
-      ).
+                   IF WS-RT-CID-ID(IDX-R) = 1
+                       SUBTRACT WS-QTD-ENVIAR FROM WS-REM-DEM-1
+                   ELSE
+                       SUBTRACT WS-QTD-ENVIAR FROM WS-REM-DEM-2
+                   END-IF
+               END-IF
+           END-PERFORM.
 
-      lo_optimizer->execute_optimization( ).
-      lo_optimizer->display_results( ).
+      *----------------------------------------------------------------*
+      * 6000: EMISSAO DO RELATORIO GERENCIAL DE DECISAO                *
+      *----------------------------------------------------------------*
+       6000-EMITIR-RELATORIO.
+           DISPLAY " "
+           DISPLAY "==================================================="
+                   "============================="
+           DISPLAY "RELATORIO DE OTIMIZACAO DE PRODUCAO E LOGISTICA "
+                   "(COBOL CORPORATIVO)"
+           DISPLAY "==================================================="
+                   "============================="
 
-    CATCH lcx_logistics_error INTO DATA(lx_err).
-      MESSAGE lx_err->mv_msg TYPE 'E'.
-    CATCH cx_root INTO DATA(lx_unexpected).
-      MESSAGE |Erro inesperado do sistema: { lx_unexpected->get_text( ) }| TYPE 'E'.
-  ENDTRY.
+           MOVE WS-COMBUSTIVEL-KM TO MSK-COMB
+           DISPLAY "COMBUSTIVEL / FRETE UNITARIO : R$ " MSK-COMB "/km"
+
+           MOVE WS-DEMANDA-C1 TO MSK-QTD
+           DISPLAY "DEMANDA CIDADE 1 (320 KM A)  : " MSK-QTD
+                   " UN. (PRECO: R$ 120,00)"
+
+           MOVE WS-DEMANDA-C2 TO MSK-QTD
+           DISPLAY "DEMANDA CIDADE 2 (460 KM B)  : " MSK-QTD
+                   " UN. (PRECO: R$ 135,00)"
+           DISPLAY "---------------------------------------------------"
+                   "-----------------------------"
+           DISPLAY "1. DECISAO DE PRODUCAO NAS FABRICAS:"
+
+           IF WS-PROD-TOTAL-A > 0
+               MOVE "[OPERAR        ]" TO WS-STATUS-FAB
+           ELSE
+               MOVE "[PARAR PRODUCAO]" TO WS-STATUS-FAB
+           END-IF
+           MOVE WS-PROD-TOTAL-A TO MSK-QTD
+           DISPLAY " -> FABRICA A : PRODUZIR " MSK-QTD
+                   " / 1.000 UN. " WS-STATUS-FAB
+
+           IF WS-PROD-TOTAL-B > 0
+               MOVE "[OPERAR        ]" TO WS-STATUS-FAB
+           ELSE
+               MOVE "[PARAR PRODUCAO]" TO WS-STATUS-FAB
+           END-IF
+           MOVE WS-PROD-TOTAL-B TO MSK-QTD
+           DISPLAY " -> FABRICA B : PRODUZIR " MSK-QTD
+                   " / 1.200 UN. " WS-STATUS-FAB
+
+           DISPLAY "---------------------------------------------------"
+                   "-----------------------------"
+           DISPLAY "2. PLANO DE DISTRIBUICAO (ORDENADO POR MAIOR MARGEM"
+                   " LIQUIDA):"
+
+           PERFORM VARYING IDX-R FROM 1 BY 1 UNTIL IDX-R > 4
+               IF WS-RT-QTD-ALOC(IDX-R) > 0
+                   MOVE "[ENVIAR   ]" TO WS-ACAO-TEXTO
+               ELSE
+                   MOVE "[BLOQUEADO]" TO WS-ACAO-TEXTO
+               END-IF
+
+               MOVE WS-RT-DIST-KM(IDX-R)     TO MSK-KM
+               MOVE WS-RT-QTD-ALOC(IDX-R)    TO MSK-QTD
+               MOVE WS-RT-MARGEM-UNIT(IDX-R) TO MSK-MARGEM
+               MOVE WS-RT-LUCRO-TOTAL(IDX-R) TO MSK-LUCRO
+
+               DISPLAY " " WS-ACAO-TEXTO " "
+                       WS-RT-FAB-NOME(IDX-R) " -> "
+                       WS-RT-CID-NOME(IDX-R) " (" MSK-KM " KM) | "
+                       "QTD: " MSK-QTD " | "
+                       "MARG: R$" MSK-MARGEM " | "
+                       "LUCRO: R$" MSK-LUCRO
+           END-PERFORM
+
+           DISPLAY "---------------------------------------------------"
+                   "-----------------------------"
+           MOVE WS-LUCRO-GLOBAL TO MSK-LUCRO
+           DISPLAY "LUCRO LIQUIDO MAXIMO OBTIDO  : R$" MSK-LUCRO
+           DISPLAY "==================================================="
+                   "=============================".
+
+      *----------------------------------------------------------------*
+      * 9000: TRATAMENTO CENTRALIZADO DE ERROS E ABORT CONTROLADO      *
+      *----------------------------------------------------------------*
+       9000-TRATAR-ERRO.
+           DISPLAY "***************************************************"
+           DISPLAY "FALHA NA EXECUCAO DO PROGRAMA LOGISTICA"
+           DISPLAY "CODIGO DE RETORNO : " WS-STATUS-ERRO
+           DISPLAY "DIAGNOSTICO       : " WS-MSG-ERRO
+           DISPLAY "***************************************************"
+           MOVE WS-STATUS-ERRO TO RETURN-CODE.
 ```
 
