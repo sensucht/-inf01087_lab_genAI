@@ -5,7 +5,7 @@
 **Ferramenta Utilizada:** Gemini 4 Hydrogen
 **Data da Utilização:** 01/12/26
 **Versão:** Gratuita, plano estudantil
-**Link para a conversa:**
+**Link para a conversa:** https://share.gemini.google/uoV6jhLAXy11
 
 ## Parte 2
 
@@ -147,6 +147,8 @@ Primeiramente, são importados algumas bibliotecas necessárias. Random possibil
 
 **Prompt 2: crie um programa (código) que represente a interação entre duas fábricas, sua produção, e duas cidades, que tem lojas a, respectivamente, 320 e 460 km das respectivas fábricas. Cada cidade tem um consumo e demanda aleatórios a cada execução do programa. O preço do combústivel (por km), também deve ser aleatório a cada execução. O programa deve determinar quando cada fábrica deve produzir, e para onde deve mandar seus produtos para obter maior lucro.**
 **Crie esse programa na linguagem ABAP, como se você fosse um programador experienciado, com comentários relevantes, exemplos de teste (entrada e saída), casos e tratamento de erros específicos, e análise de possíveis vulnerabilidades do programa (especialmente as de segurança)**
+
+**Código gerado(ABAP)**
 
 ```
 *&---------------------------------------------------------------------*
